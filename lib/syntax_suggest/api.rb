@@ -69,6 +69,8 @@ module SyntaxSuggest # :nodoc: all
 
   # Main private interface
   def self.call(source:, filename: DEFAULT_VALUE, terminal: DEFAULT_VALUE, record_dir: DEFAULT_VALUE, timeout: TIMEOUT_DEFAULT, io: $stderr)
+    return unless displayable_source?(source)
+
     search = nil
     filename = nil if filename == DEFAULT_VALUE
     Timeout.timeout(timeout) do
@@ -88,6 +90,20 @@ module SyntaxSuggest # :nodoc: all
     io.puts "Search timed out SYNTAX_SUGGEST_TIMEOUT=#{timeout}, run with SYNTAX_SUGGEST_DEBUG=1 for more info"
     io.puts e.backtrace.first(3).join($/)
   end
+
+  # Source that is invalid in its own encoding, or that cannot be shown in
+  # the external encoding, must not be copied into the error. Under a C
+  # locale that copy makes the message an invalid US-ASCII string.
+  def self.displayable_source?(source)
+    string = source.to_s
+    return false unless string.valid_encoding?
+
+    string.encode(Encoding.default_external)
+    true
+  rescue Encoding::UndefinedConversionError, Encoding::InvalidByteSequenceError
+    false
+  end
+  private_class_method :displayable_source?
 
   # Used to generate a unique directory to record
   # search steps for debugging

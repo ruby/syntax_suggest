@@ -28,5 +28,34 @@ module SyntaxSuggest
         expect(detailed).to_not include("print 'no newline#{original_message}")
       end
     end
+
+    it "does not copy invalid source bytes into the syntax error" do
+      Dir.mktmpdir do |dir|
+        file = Pathname(dir).join("utf16.rb")
+        text = "# encoding: utf-16le\nputs 'hello'\n"
+        file.binwrite("\xFF\xFE".b + text.bytes.zip([0] * text.bytesize).flatten.pack("C*"))
+
+        require_relative lib_dir.join("syntax_suggest").join("core_ext")
+
+        error = SyntaxError.new("invalid multibyte char")
+        def error.path
+          @path
+        end
+        error.instance_variable_set(:@path, file)
+
+        original = Encoding.default_external
+        begin
+          Encoding.default_external = Encoding::US_ASCII
+          detailed = error.detailed_message(highlight: false, syntax_suggest: true)
+        ensure
+          Encoding.default_external = original
+        end
+
+        expect(detailed).to be_valid_encoding
+        expect(detailed.b).not_to include("\xFF".b)
+        expect(detailed).to include("invalid multibyte char")
+        expect(detailed).not_to include("-->")
+      end
+    end
   end
 end
