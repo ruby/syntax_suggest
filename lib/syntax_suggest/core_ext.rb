@@ -22,10 +22,12 @@ module SyntaxSuggest
             terminal: highlight
           )
           annotation = io.string
-
-          annotation += "\n" unless annotation.end_with?("\n")
-
-          annotation + message
+          if annotation.empty?
+            message
+          else
+            annotation += "\n" unless annotation.end_with?("\n")
+            annotation + message
+          end
         else
           message
         end
