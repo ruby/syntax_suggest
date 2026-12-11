@@ -38,7 +38,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
+        # GCC 15 on ubuntu-26.04 rejects the -Werror build of prism 0.19.0 and 1.2.0
+        os: [ubuntu-24.04]
         ruby: ${{ fromJson(needs.ruby-versions.outputs.versions) }}
         prism_version:
           # See https://stdgems.org/prism for which ruby version shipped with which prism version
