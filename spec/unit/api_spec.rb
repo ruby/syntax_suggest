@@ -8,6 +8,67 @@ end
 
 module SyntaxSuggest
   RSpec.describe "Top level SyntaxSuggest api" do
+    it "reports an unexpected do instead of a missing end for a literal condition" do
+      source = <<~RUBY
+        # café before the error
+        describe "something" do
+          if "does something" do
+            print "foo"
+          end
+        end
+      RUBY
+
+      io = StringIO.new
+      SyntaxSuggest.call(io: io, source: source)
+      expect(io.string).to include("Unexpected `do' in conditional predicate")
+      expect(io.string).not_to include("Unmatched keyword, missing `end' ?")
+    end
+
+    it "recognizes an unexpected do for unless and array predicates" do
+      ["unless 1 do", "if [1] do", 'if "日本語" do'].each do |predicate|
+        io = StringIO.new
+        SyntaxSuggest.call(io: io, source: "#{predicate}\nend\n")
+        expect(io.string).to include("Unexpected `do' in conditional predicate")
+        expect(io.string).not_to include("Unmatched keyword, missing `end' ?")
+      end
+    end
+
+    it "keeps the missing-end hint for a legal block in a conditional predicate" do
+      ["if predicate do\nend\n", "if predicate\n  method do\nend\n"].each do |source|
+        io = StringIO.new
+        SyntaxSuggest.call(io: io, source: source)
+        expect(io.string).to include("Unmatched keyword, missing `end' ?")
+        expect(io.string).not_to include("Unexpected `do' in conditional predicate")
+      end
+    end
+
+    it "preserves a real missing end alongside the unexpected do" do
+      source = <<~RUBY
+        def example
+          if 1 do
+          end
+      RUBY
+      io = StringIO.new
+      SyntaxSuggest.call(io: io, source: source)
+      expect(io.string).to include("Unexpected `do' in conditional predicate")
+      expect(io.string).to include("Unmatched keyword, missing `end' ?")
+    end
+
+    it "preserves a missing parenthesis alongside the unexpected do" do
+      io = StringIO.new
+      SyntaxSuggest.call(io: io, source: "if 1 do\n  method(\nend\n")
+      expect(io.string).to include("Unexpected `do' in conditional predicate")
+      expect(io.string).to include("Unmatched `(', missing `)' ?")
+      expect(io.string).not_to include("Unmatched keyword, missing `end' ?")
+    end
+
+    it "does not report do in a string on another missing-end block" do
+      io = StringIO.new
+      SyntaxSuggest.call(io: io, source: "def example\n  puts 'if 1 do'\n")
+      expect(io.string).to include("Unmatched keyword, missing `end' ?")
+      expect(io.string).not_to include("Unexpected `do' in conditional predicate")
+    end
+
     it "has a `handle_error` interface" do
       fake_error = Object.new
       def fake_error.message

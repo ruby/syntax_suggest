@@ -29,6 +29,7 @@ module SyntaxSuggest
     def self.from_source(source)
       source = +source
       parse_result = Prism.parse_lex(source)
+      yield parse_result.errors if block_given?
       ast, tokens = parse_result.value
 
       clean_comments!(source, parse_result.comments)

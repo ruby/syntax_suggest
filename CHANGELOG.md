@@ -1,5 +1,7 @@
 ## HEAD (unreleased)
 
+- Fix: Report an unexpected `do` in a conditional predicate instead of incorrectly suggesting a missing `end`.
+
 ## 3.1.0
 
 - Changed: Prefer `Ruby::Prism`, the parser built into the interpreter, when available (Ruby 4.1+).

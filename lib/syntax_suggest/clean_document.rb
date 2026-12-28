@@ -67,8 +67,10 @@ module SyntaxSuggest
   # All of these problems are fixed by joining the whole heredoc into a single
   # line.
   class CleanDocument # :nodoc:
+    attr_reader :parse_errors
+
     def initialize(source:)
-      @document = CodeLine.from_source(source)
+      @document = CodeLine.from_source(source) { |errors| @parse_errors = errors }
     end
 
     # Call all of the document "cleaners"

@@ -82,7 +82,8 @@ module SyntaxSuggest # :nodoc: all
       blocks: blocks,
       filename: filename,
       terminal: terminal,
-      code_lines: search.code_lines
+      code_lines: search.code_lines,
+      parse_errors: search.parse_errors
     ).call
   rescue Timeout::Error => e
     io.puts "Search timed out SYNTAX_SUGGEST_TIMEOUT=#{timeout}, run with SYNTAX_SUGGEST_DEBUG=1 for more info"

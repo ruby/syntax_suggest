@@ -39,7 +39,7 @@ module SyntaxSuggest
 
     public
 
-    attr_reader :invalid_blocks, :record_dir, :code_lines
+    attr_reader :invalid_blocks, :record_dir, :code_lines, :parse_errors
 
     def initialize(source, record_dir: DEFAULT_VALUE)
       record_dir = if record_dir == DEFAULT_VALUE
@@ -58,7 +58,9 @@ module SyntaxSuggest
       @name_tick = Hash.new { |hash, k| hash[k] = 0 }
       @invalid_blocks = []
 
-      @code_lines = CleanDocument.new(source: source).call.lines
+      document = CleanDocument.new(source: source).call
+      @code_lines = document.lines
+      @parse_errors = document.parse_errors
 
       @frontier = CodeFrontier.new(code_lines: @code_lines)
       @block_expand = BlockExpand.new(code_lines: @code_lines)
